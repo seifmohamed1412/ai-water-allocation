@@ -62,6 +62,49 @@ The repository includes:
 - Trained model weights.
 - Training metrics and evaluation visualizations.
 
+### 3. Irrigation Optimization
+
+The optimization module takes the ML-predicted water requirements and decides how much water each field should receive given a limited supply.
+
+**Approach — Priority-Based Allocation:**
+
+Each field is assigned a priority based on its irrigation intensity (IR mm/day). Fields with a higher requirement per unit area are served first. When the total budget is insufficient to meet all requirements, the remaining fields share the leftover water proportionally.
+
+Priority levels:
+
+| IR mm/day | Priority |
+|---|---|
+| ≥ 6 | High |
+| 4 – 6 | Medium |
+| < 4 | Low |
+
+**Conversion:** 1 mm of water over 1 m² equals 1 litre. Required litres per field = `ir_mm × area_m2`.
+
+**Scenarios:**
+
+| Scenario | Budget |
+|---|---|
+| full | 100% of total requirements |
+| normal | 80% of total requirements |
+| drought | 50% of total requirements |
+
+**Output per field:**
+
+- Water allocated (litres)
+- Fulfilment percentage
+- Scheduled irrigation time
+- Estimated cost (EGP)
+- Priority level
+
+Results are exported as a JSON report to `reports/results/` for use by the dashboard component.
+
+**Benchmark Comparisons (Traditional vs. Optimized):**
+
+For dashboard and economic analysis, the project includes comparative evaluations (`optimization_comparison_<scenario>.json`):
+- **Traditional:** Baseline uniform water distribution without optimization.
+- **Optimized:** Allocation prioritized by crop water requirements.
+- **Metrics Tracked:** Water saved (L / %), cost delta (EGP), and yield fulfilment percentage.
+
 ## Repository Structure
 
 ```text
@@ -89,6 +132,9 @@ ai-water-allocation/
 ├── src/
 │   ├── computer_vision/
 │   └── water_prediction/
+│       ├── train.py
+│       ├── predict.py
+│       └── optimize.py
 │
 ├── requirements.txt
 └── README.md
@@ -141,13 +187,26 @@ Train the model:
 python src/water_prediction/train.py
 ```
 
-Use the prediction module:
+Run predictions on new data:
 
-```python
-from src.water_prediction import predict_irrigation
+```bash
+python src/water_prediction/predict.py --input <path_to_csv> --output <path_to_output>
 ```
 
-Refer to the source code for the expected input format and prediction function arguments.
+### Irrigation Optimization
+
+Run the optimizer with a predefined scenario:
+
+```bash
+python src/water_prediction/optimize.py --scenario normal
+python src/water_prediction/optimize.py --scenario drought
+```
+
+Or specify a custom water budget in litres:
+
+```bash
+python src/water_prediction/optimize.py --budget 1500
+```
 
 ### Computer Vision
 

@@ -9,7 +9,7 @@ from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT / "processed"
+DATA_DIR = ROOT / "data" / "processed" / "irrigation"
 MODEL_DIR = ROOT / "models"
 REPORT_DIR = ROOT / "reports" / "results"
 
@@ -109,13 +109,8 @@ def main():
             f"R2: {metrics['R2']:.4f}"
         )
 
-    validation_results = [
-        row for row in results if row["split"] == "validation"
-    ]
-    best_result = min(
-        validation_results,
-        key=lambda row: row["RMSE_mm_day"],
-    )
+    validation_results = [row for row in results if row["split"] == "validation"]
+    best_result = min(validation_results, key=lambda row: row["RMSE_mm_day"])
     best_name = best_result["model"]
     best_model = fitted_models[best_name]
 
