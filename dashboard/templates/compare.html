@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}compare_arrows{% endblock %}
+{% block title %}{{ _("Compare Scenarios") }}{% endblock %}
+{% block meta %}<span>{{ _("Priority-based allocation against a uniform split") }}</span><span class="opacity-60">·</span><span>{% if location and date_label %}<strong class="text-on-primary">{{ location|loc_name }}</strong>, {{ date_label }}{% else %}{{ _("No data entered yet") }}{% endif %}</span>{% endblock %}
+{% block content %}
+{% if not state.ready %}{{ ui.start(url('/fields')) }}{% elif not r.active %}{{ ui.unavailable_notice(r) }}{{ ui.empty() }}{% else %}
+{{ ui.unavailable_notice(r) }}
+<div class="grid lg:grid-cols-2 gap-space-lg">
+  {% for metric, title, note in [("high_met", _("High-Priority Fields: Share of Need Met"), _("Water given to High priority fields as a share of what they need.")), ("worst_met", _("Worst-Off Field: Share of Need Met"), _("The lowest fulfilment among all fields."))] %}
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+    <div><h2 class="font-headline-sm text-headline-sm">{{ title }}</h2><p class="font-body-sm text-body-sm text-on-surface-variant">{{ note }}</p></div>
+    <div class="flex flex-wrap gap-space-md font-body-sm text-body-sm"><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-primary"></span>{{ _("Priority-based") }}</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-tertiary"></span>{{ _("Uniform split") }}</span></div>
+    {% for row in rows %}
+    <div><p class="font-body-md text-body-md mb-space-xs">{{ row.label }} <span class="text-outline font-body-sm text-body-sm">· {{ row.budget|num }} {{ _("L") }}</span></p>
+      {% for method, label, bar in [("optimized", _("Priority"), "bg-primary"), ("traditional", _("Uniform"), "bg-tertiary")] %}
+      {% set v = row[method][metric] %}
+      <div class="grid grid-cols-[4.5rem_1fr_4rem] items-center gap-space-xs font-label-sm text-label-sm mb-1"><span>{{ label }}</span>{{ ui.meter(v or 0, bar, "h-4") }}<span class="text-end">{{ v|num(1) ~ "%" if v is not none else "—" }}</span></div>
+      {% endfor %}</div>
+    {% endfor %}
+    {% if metric == "high_met" and rows[0].optimized.high_met is none %}<p class="font-body-sm text-body-sm text-tertiary">{{ _("No field reaches {high} mm/day on this date, so there is no High priority field.", high=high_mm) }}</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+  <div class="flex flex-wrap items-center justify-between gap-space-sm">{{ ui.heading(_("Scenario by Scenario"), "table_chart", _("Both methods receive the same supply")) }}
+    <a href="{{ url('/compare.csv') }}" class="bg-surface-container-high rounded-lg px-space-md py-space-sm font-label-md text-label-md flex items-center gap-space-xs">{{ ui.icon("download", "text-[18px]") }}{{ _("Export CSV") }}</a></div>
+  <div class="overflow-x-auto"><table class="w-full font-body-sm text-body-sm whitespace-nowrap text-end">
+    <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant"><tr><th class="p-space-sm text-start">{{ _("Scenario") }}</th><th class="p-space-sm">{{ _("Supply (L)") }}</th><th class="p-space-sm text-start">{{ _("Method") }}</th><th class="p-space-sm">{{ _("High-priority met") }}</th><th class="p-space-sm">{{ _("Worst-off met") }}</th><th class="p-space-sm">{{ _("Fields fully met") }}</th><th class="p-space-sm">{{ _("Water deficit (L)") }}</th></tr></thead>
+    <tbody>{% for row in rows %}{% for method, label, chip in [("optimized", _("Priority-based"), "bg-primary-fixed text-on-primary-fixed-variant"), ("traditional", _("Uniform split"), "bg-surface-container-high text-on-surface-variant")] %}{% set m = row[method] %}
+      <tr class="{{ 'border-t border-outline-variant/40' if method == 'optimized' }}"><td class="p-space-sm text-start">{{ row.label }}</td><td class="p-space-sm">{{ row.budget|num }}</td><td class="p-space-sm text-start"><span class="font-label-sm text-label-sm uppercase px-2 py-0.5 rounded {{ chip }}">{{ label }}</span></td><td class="p-space-sm">{{ m.high_met|num(1) ~ "%" if m.high_met is not none else "—" }}</td><td class="p-space-sm">{{ m.worst_met|num(1) ~ "%" if m.worst_met is not none else "—" }}</td><td class="p-space-sm">{{ m.full_fields }} / {{ r.active|length }}</td><td class="p-space-sm">{{ m.water_deficit_L|num }}</td></tr>
+    {% endfor %}{% endfor %}</tbody></table></div>
+</section>
+<section class="rounded-xl bg-surface-container-low p-space-md flex gap-space-sm">{{ ui.icon("balance", "text-primary") }}
+  <p class="font-body-sm text-body-sm">{{ _("<strong>How to read this:</strong> the traditional method distributes a uniform irrigation depth across fields, capped at each field's own requirement. The priority-based method uses weighted progressive filling, favouring fields with higher daily water requirements per square metre. Both methods work within the same available supply, but the distribution and field fulfilment can differ. Pumping costs and effects on crop yield are not estimated.") }}</p>
+{% endif %}
+{% endblock %}

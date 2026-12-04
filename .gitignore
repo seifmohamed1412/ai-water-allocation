@@ -65,3 +65,5 @@ runs/
 # Trained models
 models/water_prediction/*.joblib
 *.joblib
+*.cache
+!models/water_prediction/water_requirement_model.joblib

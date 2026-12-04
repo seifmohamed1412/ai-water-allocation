@@ -1,0 +1,7 @@
+variant,split,MAE,RMSE,R2
+with_Kc,train,0.06905,0.13674,0.99868
+with_Kc,validation,0.5083,0.72968,0.96416
+with_Kc,test,0.53124,0.76179,0.96014
+without_Kc,train,0.07458,0.1455,0.9985
+without_Kc,validation,0.51926,0.74241,0.9629
+without_Kc,test,0.54136,0.77568,0.95867

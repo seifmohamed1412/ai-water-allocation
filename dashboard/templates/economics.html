@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}monetization_on{% endblock %}
+{% block title %}{{ _("Economics") }}{% endblock %}
+{% block content %}
+{% if not state.ready %}
+  {{ ui.start(url('/fields')) }}
+{% else %}
+  {{ ui.unavailable_notice(r) }}
+
+  {% if not r.active %}
+    {{ ui.empty() }}
+  {% else %}
+
+  <section class="grid grid-cols-2 xl:grid-cols-4 gap-space-md">
+    {{ ui.kpi(_("Required water"), plan.total_required_L|num, _("L/day"), _("Model prediction multiplied by field area"), "opacity", share=none) }}
+    {{ ui.kpi(_("Available water"), r.available|num, _("L/day"), _("Scenario supply"), "water", share=none) }}
+    {{ ui.kpi(_("Priority allocation"), plan.total_allocated_L|num, _("L/day"), _("Weighted progressive filling"), "water", share=none) }}
+    {{ ui.kpi(_("Traditional allocation"), base.total_allocated_L|num, _("L/day"), _("Uniform irrigation depth"), "compare_arrows", share=none) }}
+  </section>
+
+  <section class="rounded-xl bg-surface-container-low p-space-lg flex gap-space-md">
+    {{ ui.icon("info", "text-primary text-[22px]") }}
+    <div class="flex flex-col gap-space-xs">
+      <h2 class="font-title-md text-title-md">{{ _("Monetary cost is not available") }}</h2>
+      <p class="font-body-sm text-body-sm">
+        {{ _("The optimizer has no configured pumping-cost inputs. It cannot calculate a reliable EGP estimate, so this page does not assume a price per litre.") }}
+      </p>
+      <p class="font-body-sm text-body-sm">
+        {{ _("A future cost estimate requires the water source, pumping head, pump efficiency, and electricity tariff, or the relevant diesel price and consumption rate. Water purchase cost can also be configured where applicable.") }}
+      </p>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+    {{ ui.heading(_("Water Allocation by Field"), "bar_chart", _("Priority-based allocation compared with traditional uniform-depth allocation")) }}
+
+    <div class="overflow-x-auto">
+      <table class="w-full font-body-sm text-body-sm whitespace-nowrap text-end">
+        <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant">
+          <tr>
+            <th class="p-space-sm text-start">{{ _("Field") }}</th>
+            <th class="p-space-sm text-start">{{ _("Crop & area") }}</th>
+            <th class="p-space-sm">{{ _("Required (L)") }}</th>
+            <th class="p-space-sm">{{ _("Priority allocation (L)") }}</th>
+            <th class="p-space-sm">{{ _("Priority fulfilment") }}</th>
+            <th class="p-space-sm">{{ _("Traditional allocation (L)") }}</th>
+            <th class="p-space-sm">{{ _("Traditional fulfilment") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, field in plan.fields|dictsort %}
+          {% set traditional_field = base.fields[name] %}
+          <tr class="{{ 'bg-surface-container-low/50' if loop.index is even }}">
+            <td class="p-space-sm text-start font-bold">{{ name|fname }}</td>
+            <td class="p-space-sm text-start">{{ field.crop|crop_name }} - {{ field.area_m2|num }} {{ _("m2") }}</td>
+            <td class="p-space-sm">{{ field.required_L|num }}</td>
+            <td class="p-space-sm text-primary font-bold">{{ field.allocated_L|num }}</td>
+            <td class="p-space-sm">{{ field.fulfilment_pct|num(1) }}%</td>
+            <td class="p-space-sm">{{ traditional_field.allocated_L|num }}</td>
+            <td class="p-space-sm">{{ traditional_field.fulfilment_pct|num(1) }}%</td>
+          </tr>
+          {% endfor %}
+          <tr class="bg-surface-container font-bold">
+            <td class="p-space-sm text-start">{{ _("Total") }}</td>
+            <td></td>
+            <td class="p-space-sm">{{ plan.total_required_L|num }}</td>
+            <td class="p-space-sm text-primary">{{ plan.total_allocated_L|num }}</td>
+            <td class="p-space-sm">{{ (plan.total_allocated_L / plan.total_required_L * 100)|num(1) if plan.total_required_L else "—" }}%</td>
+            <td class="p-space-sm">{{ base.total_allocated_L|num }}</td>
+            <td class="p-space-sm">{{ (base.total_allocated_L / base.total_required_L * 100)|num(1) if base.total_required_L else "—" }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="font-body-sm text-body-sm text-on-surface-variant">
+      {{ _("Both allocation methods use the same available water budget. The comparison shows how the allocation strategy changes the amount received by each field. It does not estimate yield, revenue, profit, or pumping cost.") }}
+    </p>
+  </section>
+
+  {% endif %}
+{% endif %}
+{% endblock %}

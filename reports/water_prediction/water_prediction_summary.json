@@ -6,15 +6,15 @@
   "validation_metrics": {
     "model": "extra_trees",
     "split": "validation",
-    "MAE_mm_day": 0.5083038316327166,
-    "RMSE_mm_day": 0.7296848633156244,
-    "R2": 0.9641626160756557
+    "MAE_mm_day": 0.5092450705533462,
+    "RMSE_mm_day": 0.7307763760601342,
+    "R2": 0.9640553198436237
   },
   "test_metrics": {
-    "MAE_mm_day": 0.5312409352431737,
-    "RMSE_mm_day": 0.7617853870722213,
-    "R2": 0.9601392739567518
+    "MAE_mm_day": 0.5318704358427885,
+    "RMSE_mm_day": 0.7627160830244264,
+    "R2": 0.9600418163814041
   },
-  "model_path": "C:\\Users\\pc\\Desktop\\ai-water-allocation\\ai-water-allocation\\data\\models\\water_requirement_model.joblib",
-  "metrics_path": "C:\\Users\\pc\\Desktop\\ai-water-allocation\\ai-water-allocation\\data\\reports\\results\\water_prediction_metrics.csv"
+  "model_path": "C:\\Users\\pc\\Desktop\\ai-water-allocation\\models\\water_prediction\\water_requirement_model.joblib",
+  "metrics_path": "C:\\Users\\pc\\Desktop\\ai-water-allocation\\reports\\water_prediction\\water_prediction_metrics.csv"
 }

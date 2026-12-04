@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}tune{% endblock %}
+{% block title %}{{ _("Fields & Inputs") }}{% endblock %}
+{% block content %}
+{% set input = "w-full rounded-lg border-0 bg-surface-container-low px-space-sm py-2 text-body-md" %}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+  <div class="xl:col-span-7 flex flex-col gap-space-lg min-w-0">
+    <form method="get" action="/fields" class="flex flex-col gap-space-lg">
+      {{ ui.hidden(query, ["loc", "date", "mode", "a_crop", "b_crop", "c_crop", "d_crop", "a_area", "b_area", "c_area", "d_area"]) }}
+      <section class="bg-surface-container-lowest rounded-full p-space-lg shadow-sm flex flex-col gap-space-md">
+        {{ ui.heading(_("1. Location & Date"), "location_on", _("Latest day uses live weather. A past date uses the team's data ({start} to {end}).", start=date_min, end=date_max)) }}
+        <div class="grid sm:grid-cols-2 gap-space-md">
+          <label class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ _("Location") }}
+            <select name="loc" required class="{{ input }}"><option value="">{{ _("Choose a location") }}</option>{% for l in locations %}<option value="{{ l.id }}" {% if l.id == state.loc %}selected{% endif %}>{{ l|loc_name }}{% if l.governorate != l.name %} ({{ l|gov_name }}){% endif %}</option>{% endfor %}</select></label>
+          <fieldset class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ _("Day") }}
+            <div class="flex flex-wrap gap-space-md py-2 normal-case font-body-md text-body-md text-on-surface">
+              <label class="flex items-center gap-space-xs"><input type="radio" name="mode" value="today" id="mode-today" {% if state.mode == "today" %}checked{% endif %}>{{ _("Latest day (live NASA POWER weather)") }}</label>
+              <label class="flex items-center gap-space-xs"><input type="radio" name="mode" value="history" id="mode-history" {% if state.mode == "history" %}checked{% endif %}>{{ _("Past date") }}</label>
+            </div>
+            <input type="date" name="date" id="date-input" value="{{ (state.date or '') if state.mode == 'history' else '' }}" min="{{ date_min }}" max="{{ date_max }}" {% if state.mode == "today" %}disabled{% endif %} class="{{ input }} disabled:opacity-50" aria-label="{{ _('Past date') }}">
+          </fieldset>
+        </div>
+        <script>
+          (function () {
+            var box = document.getElementById("date-input"), today = document.getElementById("mode-today");
+            function sync() { box.disabled = today.checked; box.required = !today.checked; }
+            document.getElementById("mode-history").addEventListener("change", sync); today.addEventListener("change", sync); sync();
+          })();
+        </script>
+      </section>
+      <section class="bg-surface-container-lowest rounded-full p-space-lg shadow-sm flex flex-col gap-space-md">
+        {{ ui.heading(_("2. Fields"), "agriculture", _("Enter at least one field and leave unused ones empty. Growth stage comes from the crop calendar for the chosen day.")) }}
+        <div class="grid sm:grid-cols-2 gap-space-md">
+          {% for f in state.fields %}
+          {% set info = r.info.get(f.name) %}
+          <fieldset class="rounded-xl bg-surface-container-low p-space-md flex flex-col gap-space-sm">
+            <div class="flex items-center gap-space-xs"><span class="w-3 h-3 rounded-full {{ ui.tones[f.key][1] }}"></span><span class="font-headline-sm text-headline-sm">{{ f.name|fname }}</span></div>
+            <label class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ _("Crop") }}
+              <select name="{{ f.key|lower }}_crop" class="{{ input }} !bg-surface-container-lowest"><option value="">{{ _("Choose a crop") }}</option>{% for c in crops %}<option value="{{ c }}" {% if c == f.crop %}selected{% endif %}>{{ c|crop_name }}</option>{% endfor %}</select></label>
+            <label class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ _("Area (m²)") }}
+              <input type="number" name="{{ f.key|lower }}_area" value="{{ '%.12g'|format(f.area_m2) if f.area_m2 is not none else '' }}" min="1" max="10000000" step="any" class="{{ input }} !bg-surface-container-lowest"></label>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">{% if info %}{{ _("{stage} · {dap} days after planting", stage=info.stage|stage_name, dap=info.dap) }}{% if info.assumed %}<br><span class="text-tertiary">{{ _("Off season: assumed stage") }}</span>{% endif %}{% else %}<span class="text-outline">{{ _("Growth stage appears after you apply your inputs") }}</span>{% endif %}</p>
+          </fieldset>
+          {% endfor %}
+        </div>
+        <button class="self-start bg-primary text-on-primary rounded-lg px-space-lg py-space-sm font-label-md text-label-md flex items-center gap-space-xs">{{ ui.icon("refresh", "text-[18px]") }}{{ _("Apply inputs") }}</button>
+      </section>
+    </form>
+    <section class="bg-surface-container-lowest rounded-full p-space-lg shadow-sm flex flex-col gap-space-md">
+      {{ ui.heading(_("3. Weather of the previous 7 days"), "partly_cloudy_day", _("NASA POWER, live") if state.mode == "today" else _("NASA POWER data as prepared by the team")) }}
+      {% if weather_note %}<p class="{{ 'text-on-surface-variant' if weather else 'text-tertiary' }}">{{ weather_note }}</p>{% endif %}
+      {% if weather %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-end font-body-sm text-body-sm whitespace-nowrap">
+          <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant">
+            <tr><th class="text-start p-space-xs">{{ _("Date") }}</th>{% for h in ["Temp (°C)", "RH (%)", "Solar (MJ/m²)", "Wind (m/s)", "Rain (mm)", "ET₀ (mm)"] %}<th class="p-space-xs">{{ _(h) }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for d in weather %}
+            <tr class="{{ 'bg-surface-container-low/50' if loop.index is even }}"><td class="text-start p-space-xs">{{ d.date|dfmt(pad=True) }}</td>
+              {% for k, n in [("Tmean", 1), ("RH", 0), ("Rs", 1), ("wind_2m", 1), ("rain_mm", 1), ("ET0_mm", 2)] %}<td class="p-space-xs">{{ d[k]|num(n) }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{% if state.mode == "today" %}{{ _("The same NASA POWER source the model learned from. Reference evaporation (ET₀) is calculated here with FAO-56, as in the team's dataset.") }}{% else %}{{ _("A dash means the prepared data has no row for that day at this location.") }}{% endif %}</p>
+      {% else %}{% if not weather_note %}<p class="text-on-surface-variant">{{ _("Choose a location to see the weather.") if state.mode == "today" else _("Choose a location and date to see the weather.") }}</p>{% endif %}{% endif %}
+    </section>
+  </div>
+  <div class="xl:col-span-5 flex flex-col gap-space-lg min-w-0">
+    <section class="bg-surface-container-lowest rounded-full p-space-lg shadow-sm flex flex-col gap-space-md">
+      {{ ui.heading(_("Predicted Daily Requirements"), "water_drop", _("Extra Trees model · 1 mm on 1 m² = 1 litre")) }}
+      <div class="rounded-xl bg-surface-container-low p-space-md"><span class="font-label-md text-label-md uppercase text-on-surface-variant">{{ _("Total requirement") }}</span>
+        <div><span class="font-kpi-metric text-kpi-metric">{{ r.required|num if state.ready else "—" }}</span> <span class="text-primary">{{ _("L/day") }}</span></div></div>
+      {% if not state.ready %}<p class="text-on-surface-variant">{{ _("The predictions appear after you apply your inputs.") }}</p>{% endif %}
+      {% if r.active %}
+      <div class="overflow-x-auto"><table class="w-full font-body-sm text-body-sm text-end">
+        <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant"><tr><th class="text-start p-space-sm">{{ _("Field / stage") }}</th><th class="p-space-sm">Kc</th><th class="p-space-sm">{{ _("mm/day") }}</th><th class="p-space-sm">{{ _("L/day") }}</th></tr></thead>
+        <tbody>{% for f in r.active %}<tr><td class="text-start p-space-sm">{{ f.name|fname }} ({{ f.crop|crop_name }})<br><span class="text-outline">{{ f.stage|stage_name }} · {{ f.area_m2|num }} {{ _("m²") }}</span></td><td class="p-space-sm">{{ f.kc|num(2) }}</td><td class="p-space-sm">{{ f.ir_mm|num(2) }}</td><td class="p-space-sm font-bold">{{ (f.ir_mm * f.area_m2)|num }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+    </section>
+    {% if r.active %}
+    <section class="bg-surface-container-lowest rounded-full p-space-lg shadow-sm flex flex-col gap-space-md">
+      {{ ui.heading(_("Why this requirement?"), "insights", _("How the prediction moves compared with the same crop's average training values for each factor")) }}
+      {% set biggest = namespace(v=0.001) %}{% for f in r.active %}{% for label, v in f.effects %}{% set biggest.v = [biggest.v, v|abs]|max %}{% endfor %}{% endfor %}
+      {% for f in r.active %}
+      <details class="rounded-xl bg-surface-container-low p-space-md" {% if loop.first %}open{% endif %}>
+        <summary class="cursor-pointer font-headline-sm text-headline-sm">{{ f.name|fname }} · {{ f.crop|crop_name }} · {{ f.ir_mm|num(2) }} {{ _("mm/day") }}</summary>
+        <div class="flex flex-col gap-space-sm mt-space-sm">
+          {% for label, v in f.effects|sort(attribute="1", reverse=true) %}
+          <div><div class="flex justify-between gap-space-sm font-body-sm text-body-sm"><span>{{ _(label) }}</span><span class="font-label-md text-label-md {{ 'text-primary' if v >= 0 else 'text-tertiary' }}" dir="ltr">{{ "%+.2f"|format(v) }} {{ _("mm/day") }}</span></div>
+            {{ ui.meter(v|abs / biggest.v * 100, "bg-primary" if v >= 0 else "bg-tertiary") }}</div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ _("Each factor is changed on its own, so the values do not add up to the prediction. They describe the model, not cause and effect in the field. Soil moisture is not a model input.") }}</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

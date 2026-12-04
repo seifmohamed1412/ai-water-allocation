@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}info{% endblock %}
+{% block title %}{{ _("About the Project") }}{% endblock %}
+{% block meta %}<span>{{ _("Method, data sources and scope of the dashboard") }}</span>{% endblock %}
+{% block content %}
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+  {{ ui.heading(_("Project Overview"), "hub") }}
+  <p class="font-body-lg text-body-lg">{{ _("<strong class=\"text-primary\">AI Water Allocation</strong> is an agricultural decision-support system that helps farmers use irrigation water more efficiently. It combines crop and weather data, a machine-learning estimate of each field's water requirement, a priority-based allocation of limited water, a fruit-condition image model and this dashboard.") }}</p>
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-space-md">
+    {% for value, label in [
+      (locations|list|length, _("Locations in Egypt")),
+      (6, _("Crops")),
+      (summary.feature_count, _("Model inputs")),
+      (summary.water.test.MAE|num(3), _("Test MAE (mm/day)")),
+      (summary.water.test.R2|num(3), _("Test R²"))] %}
+    <div class="bg-surface-container-low rounded-xl p-space-md"><span class="font-kpi-metric text-kpi-metric text-primary block">{{ value }}</span><span class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ label }}</span></div>
+    {% endfor %}
+  </div>
+</section>
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+  {{ ui.heading(_("Workflow"), "account_tree") }}
+  <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+    {% for title, text in [
+      (_("Weather & crop data"), _("Daily NASA POWER weather for {n} locations in Egypt, 2015–2024, with FAO-56 crop coefficients for six crops. The latest-day mode reads the same source live.", n=locations|list|length)),
+      (_("Requirement prediction"), _("An Extra Trees model uses {n} inputs, including recent weather, crop stage and Kc, to predict mm/day.", n=summary.feature_count)),
+      (_("Water allocation"), _("Fields are served in order of predicted need per m²; a shortage is shared among the fields not yet filled.")),
+      (_("Irrigation plan"), _("Litres, priority, start time and water cost per field, downloadable as CSV."))] %}
+    <article class="bg-surface-container-low rounded-xl p-space-md"><span class="inline-flex w-7 h-7 items-center justify-center rounded bg-primary text-on-primary font-label-sm text-label-sm">0{{ loop.index }}</span><h3 class="font-headline-sm text-headline-sm my-space-xs">{{ title }}</h3><p class="font-body-sm text-body-sm text-on-surface-variant">{{ text }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+<div class="grid lg:grid-cols-2 gap-space-lg items-start">
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+    {{ ui.heading(_("How the Target Is Calculated"), "functions") }}
+    <div dir="ltr" class="bg-surface-container-low rounded-xl p-space-md font-label-md text-label-md leading-6 overflow-x-auto text-start">ETc = Kc × ET₀<br>effective rain = 0.8 × rain if rain ≥ 5 mm, else 0<br>IR (mm/day) = max(ETc − effective rain, 0)</div>
+    <details class="bg-surface-container-low rounded-xl p-space-md"><summary class="cursor-pointer">{{ _("FAO-56 Penman–Monteith reference evapotranspiration") }}</summary>
+      <p dir="ltr" class="font-label-md text-label-md mt-space-sm overflow-x-auto text-start">ET₀ = [0.408 Δ (Rn − G) + γ (900 / (T + 273)) u₂ (es − ea)] / [Δ + γ (1 + 0.34 u₂)]</p></details>
+    <p class="font-body-sm text-body-sm text-on-surface-variant">{{ _("The model learns this irrigation requirement from the weather, crop stage and location, so the scores on the Model evaluation page measure agreement with the FAO-56 calculation.") }}</p>
+  </section>
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+    {{ ui.heading(_("Data & Models"), "database") }}
+    <div class="overflow-x-auto"><table class="w-full font-body-sm text-body-sm">
+      <thead class="bg-surface-container font-label-sm text-label-sm uppercase text-on-surface-variant"><tr><th class="p-space-sm text-start">{{ _("Component") }}</th><th class="p-space-sm text-start">{{ _("Role") }}</th></tr></thead>
+      <tbody>
+      {% for name, role in [
+        ("NASA POWER", _("Daily weather: temperature, humidity, solar radiation, wind and rain. Live for the latest day, 2015–2024 for history.")),
+        ("FAO-56", _("Crop coefficients (Kc), growth stages and reference evapotranspiration.")),
+        ("Extra Trees", _("Predicts the daily water requirement in mm/day from the {n} inputs.", n=summary.feature_count)),
+        (_("Priority allocation"), _("Serves fields by predicted need per m² and shares any shortage.")),
+        ("YOLO11n", _("Detects fresh and rotten apples, bananas and oranges in a photo.")),
+        (_("Fruit images"), _("Roboflow \"Fruits Fresh and Rotten\" v3, CC BY 4.0."))] %}
+      <tr class="{{ 'bg-surface-container-low' if loop.index is even }}"><td class="p-space-sm font-bold">{{ name }}</td><td class="p-space-sm">{{ role }}</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+  </section>
+</div>
+<div class="grid lg:grid-cols-2 gap-space-lg items-start">
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+    {{ ui.heading(_("Scope & Assumptions"), "rule") }}
+    {% for title, text in [
+      (_("Intended use"), _("A decision-support tool: it estimates requirements and proposes an allocation plan. It does not control irrigation equipment.")),
+      (_("Data currency"), _("NASA POWER publishes with a delay, so the latest-day mode predicts for the day after the newest complete week of data. Past dates use the prepared data, {start} to {end}.", start=date_min, end=date_max)),
+      (_("Crops outside their season"), _("A crop outside its usual season is calculated at the middle of its season, so every crop can be explored without a planting date.")),
+      (_("Crop parameters"), _("Kc values, stage lengths and planting dates follow the project's crop calendar and can be refined as field data becomes available.")),
+      (_("Evaluation basis"), _("Scores measure agreement with the FAO-56 irrigation calculation used as the training target."))] %}
+    <div class="bg-surface-container-low rounded-xl p-space-sm"><strong>{{ title }}.</strong> {{ text }}</div>
+    {% endfor %}
+  </section>
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+    {{ ui.heading(_("Next Steps"), "flag") }}
+    {% for title, text in [
+      (_("Field validation"), _("Compare predictions with measured irrigation and ground weather stations.")),
+      (_("Richer scheduling"), _("Add soil moisture, pump capacity and canal rotation to the start times.")),
+      (_("Economics"), _("Extend the cost view with electricity, labour, yield and revenue.")),
+      (_("Planting dates"), _("Let each field carry its own planting date.")),
+      (_("Image model"), _("Extend detection to more crops and field imagery."))] %}
+    <div class="bg-surface-container-low rounded-xl p-space-sm"><strong>{{ title }}.</strong> {{ text }}</div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

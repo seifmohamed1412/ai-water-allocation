@@ -1,0 +1,74 @@
+{
+    "method": "weighted_progressive_filling",
+    "scenario_budget_L": 7533.01,
+    "total_required_L": 9416.25,
+    "total_allocated_L": 7533.0,
+    "water_deficit_L": 1883.25,
+    "water_deficit_pct": 20.0,
+    "total_cost_EGP": null,
+    "cost_model": {
+        "source": "unknown",
+        "available": false,
+        "currency": "EGP",
+        "cost_scope": "Estimated pumping cost, plus optional water purchase cost",
+        "configuration": {
+            "source": "unknown",
+            "pumping_head_m": null,
+            "pump_efficiency": null,
+            "electricity_tariff_egp_kwh": null,
+            "diesel_price_egp_litre": null,
+            "diesel_consumption_litre_per_m3": null,
+            "water_price_egp_m3": null
+        }
+    },
+    "fields": {
+        "Field_D": {
+            "ir_mm_day": 7.9403,
+            "area_m2": 600.0,
+            "crop": "rice",
+            "required_L": 4764.18,
+            "allocated_L": 3526.0,
+            "fulfilment_pct": 74.0,
+            "irrigation_time": "06:00",
+            "cost_EGP": null,
+            "priority": "High",
+            "priority_weight": 3
+        },
+        "Field_A": {
+            "ir_mm_day": 2.46,
+            "area_m2": 1000.0,
+            "crop": "wheat",
+            "required_L": 2460.02,
+            "allocated_L": 1958.89,
+            "fulfilment_pct": 79.6,
+            "irrigation_time": "06:30",
+            "cost_EGP": null,
+            "priority": "Low",
+            "priority_weight": 1
+        },
+        "Field_B": {
+            "ir_mm_day": 2.2468,
+            "area_m2": 500.0,
+            "crop": "maize",
+            "required_L": 1123.39,
+            "allocated_L": 979.45,
+            "fulfilment_pct": 87.2,
+            "irrigation_time": "07:00",
+            "cost_EGP": null,
+            "priority": "Low",
+            "priority_weight": 1
+        },
+        "Field_C": {
+            "ir_mm_day": 1.3358,
+            "area_m2": 800.0,
+            "crop": "cotton",
+            "required_L": 1068.66,
+            "allocated_L": 1068.66,
+            "fulfilment_pct": 100.0,
+            "irrigation_time": "07:30",
+            "cost_EGP": null,
+            "priority": "Low",
+            "priority_weight": 1
+        }
+    }
+}

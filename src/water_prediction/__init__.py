@@ -8,6 +8,7 @@ import pandas as pd
 _MODEL_PATH = (
     Path(__file__).resolve().parents[2]
     / "models"
+    / "water_prediction"
     / "water_requirement_model.joblib"
 )
 

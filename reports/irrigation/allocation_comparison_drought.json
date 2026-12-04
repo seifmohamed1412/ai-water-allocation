@@ -1,0 +1,172 @@
+{
+    "scenario": "drought",
+    "methodology": "Traditional baseline distributes equal irrigation depth per unit area, capped at each field's predicted requirement. Weighted progressive filling uses demand-based weights: 1 for Low, 2 for Medium, and 3 for High predicted irrigation demand.",
+    "budget_L": 4708.13,
+    "traditional_uniform": {
+        "method": "traditional_uniform",
+        "uniform_depth_mm": 1.7331,
+        "scenario_budget_L": 4708.13,
+        "total_required_L": 9416.25,
+        "total_allocated_L": 4708.13,
+        "water_deficit_L": 4708.12,
+        "water_deficit_pct": 50.0,
+        "total_cost_EGP": null,
+        "cost_model": {
+            "source": "unknown",
+            "available": false,
+            "currency": "EGP",
+            "cost_scope": "Estimated pumping cost, plus optional water purchase cost",
+            "configuration": {
+                "source": "unknown",
+                "pumping_head_m": null,
+                "pump_efficiency": null,
+                "electricity_tariff_egp_kwh": null,
+                "diesel_price_egp_litre": null,
+                "diesel_consumption_litre_per_m3": null,
+                "water_price_egp_m3": null
+            }
+        },
+        "fields": {
+            "Field_A": {
+                "ir_mm_day": 2.46,
+                "area_m2": 1000.0,
+                "crop": "wheat",
+                "required_L": 2460.02,
+                "allocated_L": 1733.08,
+                "fulfilment_pct": 70.4,
+                "cost_EGP": null
+            },
+            "Field_B": {
+                "ir_mm_day": 2.2468,
+                "area_m2": 500.0,
+                "crop": "maize",
+                "required_L": 1123.39,
+                "allocated_L": 866.54,
+                "fulfilment_pct": 77.1,
+                "cost_EGP": null
+            },
+            "Field_C": {
+                "ir_mm_day": 1.3358,
+                "area_m2": 800.0,
+                "crop": "cotton",
+                "required_L": 1068.66,
+                "allocated_L": 1068.66,
+                "fulfilment_pct": 100.0,
+                "cost_EGP": null
+            },
+            "Field_D": {
+                "ir_mm_day": 7.9403,
+                "area_m2": 600.0,
+                "crop": "rice",
+                "required_L": 4764.18,
+                "allocated_L": 1039.85,
+                "fulfilment_pct": 21.8,
+                "cost_EGP": null
+            }
+        }
+    },
+    "weighted_progressive_filling": {
+        "method": "weighted_progressive_filling",
+        "scenario_budget_L": 4708.13,
+        "total_required_L": 9416.25,
+        "total_allocated_L": 4708.13,
+        "water_deficit_L": 4708.12,
+        "water_deficit_pct": 50.0,
+        "total_cost_EGP": null,
+        "cost_model": {
+            "source": "unknown",
+            "available": false,
+            "currency": "EGP",
+            "cost_scope": "Estimated pumping cost, plus optional water purchase cost",
+            "configuration": {
+                "source": "unknown",
+                "pumping_head_m": null,
+                "pump_efficiency": null,
+                "electricity_tariff_egp_kwh": null,
+                "diesel_price_egp_litre": null,
+                "diesel_consumption_litre_per_m3": null,
+                "water_price_egp_m3": null
+            }
+        },
+        "fields": {
+            "Field_D": {
+                "ir_mm_day": 7.9403,
+                "area_m2": 600.0,
+                "crop": "rice",
+                "required_L": 4764.18,
+                "allocated_L": 2066.98,
+                "fulfilment_pct": 43.4,
+                "irrigation_time": "06:00",
+                "cost_EGP": null,
+                "priority": "High",
+                "priority_weight": 3
+            },
+            "Field_A": {
+                "ir_mm_day": 2.46,
+                "area_m2": 1000.0,
+                "crop": "wheat",
+                "required_L": 2460.02,
+                "allocated_L": 1148.33,
+                "fulfilment_pct": 46.7,
+                "irrigation_time": "06:30",
+                "cost_EGP": null,
+                "priority": "Low",
+                "priority_weight": 1
+            },
+            "Field_B": {
+                "ir_mm_day": 2.2468,
+                "area_m2": 500.0,
+                "crop": "maize",
+                "required_L": 1123.39,
+                "allocated_L": 574.16,
+                "fulfilment_pct": 51.1,
+                "irrigation_time": "07:00",
+                "cost_EGP": null,
+                "priority": "Low",
+                "priority_weight": 1
+            },
+            "Field_C": {
+                "ir_mm_day": 1.3358,
+                "area_m2": 800.0,
+                "crop": "cotton",
+                "required_L": 1068.66,
+                "allocated_L": 918.66,
+                "fulfilment_pct": 86.0,
+                "irrigation_time": "07:30",
+                "cost_EGP": null,
+                "priority": "Low",
+                "priority_weight": 1
+            }
+        }
+    },
+    "field_comparison": {
+        "Field_D": {
+            "crop": "rice",
+            "traditional_allocated_L": 1039.85,
+            "traditional_fulfilment_pct": 21.8,
+            "optimized_allocated_L": 2066.98,
+            "optimized_fulfilment_pct": 43.4
+        },
+        "Field_A": {
+            "crop": "wheat",
+            "traditional_allocated_L": 1733.08,
+            "traditional_fulfilment_pct": 70.4,
+            "optimized_allocated_L": 1148.33,
+            "optimized_fulfilment_pct": 46.7
+        },
+        "Field_B": {
+            "crop": "maize",
+            "traditional_allocated_L": 866.54,
+            "traditional_fulfilment_pct": 77.1,
+            "optimized_allocated_L": 574.16,
+            "optimized_fulfilment_pct": 51.1
+        },
+        "Field_C": {
+            "crop": "cotton",
+            "traditional_allocated_L": 1068.66,
+            "traditional_fulfilment_pct": 100.0,
+            "optimized_allocated_L": 918.66,
+            "optimized_fulfilment_pct": 86.0
+        }
+    }
+}

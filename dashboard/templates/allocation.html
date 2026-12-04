@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}waves{% endblock %}
+{% block title %}{{ _("Water Allocation") }}{% endblock %}
+{% block content %}
+{% if not state.ready %}{{ ui.start(url('/fields')) }}{% else %}
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm grid lg:grid-cols-12 gap-space-lg items-center">
+  <div class="lg:col-span-7">
+    <span class="font-label-sm text-label-sm uppercase text-on-surface-variant">{{ _("Available water scenario") }}</span>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-space-xs p-1 mt-space-xs bg-surface-container rounded-xl">
+      {% for key, label in scenario_labels.items() %}
+      <a href="{{ url('/allocation', scenario=key) }}" class="px-space-sm py-2 rounded-lg text-center font-body-sm text-body-sm {{ 'bg-surface-container-lowest text-primary font-semibold shadow-sm' if key == state.scenario else 'text-on-surface-variant' }}">{{ label }}<span class="block font-label-sm text-label-sm">{{ r.budgets[key]|num }} {{ _("L") }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <form method="get" action="/allocation" class="lg:col-span-5 bg-surface-container-low p-space-md rounded-xl flex flex-wrap items-end gap-space-sm">
+    {{ ui.hidden(query, ["budget", "scenario"]) }}<input type="hidden" name="scenario" value="custom">
+    <label class="flex-1 min-w-[10rem]">{{ _("Custom supply (litres)") }}
+      <input type="number" name="budget" min="0" max="1000000000" step="any" required value="{{ '%.0f'|format(r.budgets.custom) if state.budget is none else '%.12g'|format(state.budget) }}" class="w-full rounded-lg border-0 bg-surface-container-lowest mt-space-xs px-space-sm py-2"></label>
+    <button class="bg-primary text-on-primary rounded-lg px-space-md py-space-sm font-label-md text-label-md">{{ _("Allocate") }}</button>
+  </form>
+</section>
+{% if not r.active %}{{ ui.unavailable_notice(r) }}{{ ui.empty() }}{% else %}
+{{ ui.unavailable_notice(r) }}
+{{ ui.plan_kpis(r, plan) }}
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+  <section class="xl:col-span-5 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md min-w-0">
+    {{ ui.heading(_("Required vs Allocated Water"), "bar_chart", _("Litres per field for one day")) }}
+    {% set top = plan.fields.values()|map(attribute="required_L")|max %}
+    {% for name, d in plan.fields|dictsort %}
+    <div><div class="flex flex-wrap justify-between gap-space-xs font-body-sm text-body-sm"><strong>{{ name|fname }} ({{ d.crop|crop_name }})</strong><span class="font-label-sm text-label-sm {{ 'text-secondary' if d.fulfilment_pct >= 80 else 'text-tertiary' }}">{{ _("{pct}% fulfilled", pct=d.fulfilment_pct|num(1)) }}</span></div>
+      <div class="bg-surface-container-low rounded-lg p-space-sm mt-space-xs grid grid-cols-[3rem_1fr_5rem] gap-space-xs items-center font-label-sm text-label-sm">
+        <span>{{ _("Req") }}</span>{{ ui.meter(d.required_L / top * 100 if top else 0, "bg-outline") }}<span class="text-end">{{ d.required_L|num }} {{ _("L") }}</span>
+        <span class="text-primary">{{ _("Alloc") }}</span>{{ ui.meter(d.allocated_L / top * 100 if top else 0) }}<span class="text-end text-primary">{{ d.allocated_L|num }} {{ _("L") }}</span>
+      </div></div>
+    {% endfor %}
+  </section>
+  <section class="xl:col-span-7 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-space-sm">
+      {{ ui.heading(_("Detailed Allocation Plan"), "table_chart", _("Per-field allocation results")) }}
+      <a href="{{ url('/plan.csv') }}" class="bg-primary text-on-primary rounded-lg px-space-md py-space-sm font-label-md text-label-md flex items-center gap-space-xs">{{ ui.icon("download", "text-[18px]") }}{{ _("Download plan (CSV)") }}</a>
+    </div>
+    <div class="overflow-x-auto"><table class="w-full font-body-sm text-body-sm whitespace-nowrap">
+      <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant text-start"><tr>{% for h in ["Field", "Crop & area", "Req (L)", "Alloc (L)", "Fulfilment", "Priority", "Start"] %}<th class="p-space-sm">{{ _(h) }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for name, d in plan.fields.items() %}
+        <tr class="{{ 'bg-surface-container-low/50' if loop.index is even }}"><td class="p-space-sm font-bold">{{ name|fname }}</td><td class="p-space-sm">{{ d.crop|crop_name }}<br><span class="text-outline">{{ d.area_m2|num }} {{ _("m²") }}</span></td><td class="p-space-sm">{{ d.required_L|num }}</td><td class="p-space-sm text-primary font-bold">{{ d.allocated_L|num }}</td>
+          <td class="p-space-sm"><div class="flex items-center gap-space-xs"><div class="w-14">{{ ui.meter(d.fulfilment_pct, "bg-secondary" if d.fulfilment_pct >= 80 else "bg-tertiary", "h-1.5") }}</div>{{ d.fulfilment_pct|num(1) }}%</div></td><td class="p-space-sm">{{ ui.badge(d.priority) }}</td><td class="p-space-sm font-label-md text-label-md">{{ d.irrigation_time or "—" }}</td></tr>
+        {% endfor %}
+        <tr class="bg-surface-container font-bold"><td class="p-space-sm">{{ _("All fields") }}</td><td class="p-space-sm">{{ plan.fields.values()|sum(attribute="area_m2")|num }} {{ _("m²") }}</td><td class="p-space-sm">{{ plan.total_required_L|num }}</td><td class="p-space-sm text-primary">{{ plan.total_allocated_L|num }}</td><td class="p-space-sm">{{ (plan.total_allocated_L / plan.total_required_L * 100)|num(1) if plan.total_required_L else "—" }}% {{ _("overall") }}</td><td class="p-space-sm">—</td><td class="p-space-sm">—</td></tr>
+      </tbody></table></div>
+    {% if r.available > plan.total_required_L + 0.5 %}<p class="font-body-sm text-body-sm text-secondary">{{ _("{amount} L of the supply is not needed today.", amount=(r.available - plan.total_required_L)|num) }}</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endif %}
+<section class="grid md:grid-cols-3 gap-space-md">
+  {% for icon_name, title, text in [
+    ("low_priority", _("Weighted progressive filling"), _("Water is distributed through weighted progressive filling. Priority weights are High = 3, Medium = 2, and Low = 1. Each field receives no more than its predicted requirement, and total allocation cannot exceed the available supply.")),
+    ("flag", _("Priority levels"), _("High: {high} mm/day or more. Medium: {medium} to below {high}. Low: below {medium}. No minimum share is guaranteed to a field.", high=high_mm, medium=medium_mm)),
+    ("support_agent", _("Decision-support prototype"), _("Start times are fixed 30-minute slots in serving order. They are not calculated from pump capacity or canal rotation."))] %}
+  <div class="bg-surface-container-low rounded-xl p-space-md flex gap-space-sm">{{ ui.icon(icon_name, "text-primary") }}<div><h3 class="font-headline-sm text-headline-sm">{{ title }}</h3><p class="font-body-sm text-body-sm text-on-surface-variant">{{ text }}</p></div></div>
+  {% endfor %}
+</section>
+{% endblock %}

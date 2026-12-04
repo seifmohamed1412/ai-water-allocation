@@ -1,0 +1,81 @@
+{% macro icon(name, cls="") -%}<span class="material-symbols-outlined {{ cls }}" aria-hidden="true">{{ name }}</span>{%- endmacro %}
+
+{% set tones = {
+  "A": ("bg-primary-fixed text-primary", "bg-primary"),
+  "B": ("bg-secondary-fixed text-secondary", "bg-secondary"),
+  "C": ("bg-tertiary-fixed text-tertiary", "bg-tertiary"),
+  "D": ("bg-surface-container-high text-on-surface-variant", "bg-primary-container")} %}
+
+{% macro badge(priority) -%}
+<span class="inline-flex font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold uppercase {{ {'High': 'bg-tertiary-container text-on-tertiary-container', 'Medium': 'bg-surface-container-high text-on-surface-variant', 'Low': 'bg-surface-container text-outline'}[priority] }}">{{ _(priority) }}</span>
+{%- endmacro %}
+
+{% macro kpi(label, value, unit, note, icon_name, colour="text-on-surface", bar="bg-outline", share=100) %}
+<div class="bg-surface-container-lowest rounded-full p-space-md shadow-sm flex flex-col justify-between">
+  <div class="flex items-start justify-between gap-1 text-on-surface-variant mb-space-xs">
+    <span class="font-label-md text-label-md uppercase">{{ label }}</span>{{ icon(icon_name, "text-[20px] " ~ colour) }}
+  </div>
+  <div>
+    <div class="flex items-baseline gap-1 flex-wrap"><span class="font-kpi-metric text-kpi-metric {{ colour }}">{{ value }}</span><span class="font-label-sm text-label-sm text-outline">{{ unit }}</span></div>
+    <div class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant">{{ note }}</div>
+  </div>
+  {% if share is not none %}<div class="mt-space-sm">{{ meter(share, bar, "h-1") }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro meter(share, bar="bg-primary", height="h-2") -%}
+<div class="w-full bg-surface-container-high {{ height }} rounded-full overflow-hidden"><div class="{{ bar }} h-full" style="width: {{ [[share, 0]|max, 100]|min|round(2) }}%"></div></div>
+{%- endmacro %}
+
+{% macro unavailable_notice(r) %}
+{% if r.unavailable %}
+<section class="rounded-xl bg-surface-container-low p-space-md flex gap-space-sm">
+  {{ icon("warning", "text-tertiary text-[20px]") }}
+  <div class="font-body-sm text-body-sm">
+    <strong>{{ _("Some fields were excluded from this calculation.") }}</strong>
+    <p>{{ _("The required preceding weather history or feature values were incomplete, so the model did not generate predictions for these fields.") }}</p>
+    <ul class="list-disc ps-5 mt-1">
+      {% for field in r.unavailable %}
+      <li>{{ field.name|fname }} - {{ field.crop|crop_name }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro plan_kpis(r, plan) %}
+{% set need = plan.total_required_L %}
+{% set deficit = plan.water_deficit_L %}
+<section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-space-md">
+  {{ kpi(_("Required water"), need|num, _("L/day"), _("Model prediction multiplied by area"), "opacity") }}
+  {{ kpi(_("Water available"), r.available|num, _("L/day"), _("{pct}% of required", pct="%.1f"|format(r.available / need * 100)) if need else "—", "water", "text-primary", "bg-primary-container", (r.available / need * 100) if need else 0) }}
+  {{ kpi(_("Allocated"), plan.total_allocated_L|num, _("L/day"), _("{pct}% of available", pct="%.0f"|format(plan.total_allocated_L / r.available * 100)) if r.available else "—", "check_circle", "text-secondary", "bg-secondary", (plan.total_allocated_L / r.available * 100) if r.available else 0) }}
+  {{ kpi(_("Water deficit"), deficit|num, _("L/day"), _("{pct}% of required", pct="%.1f"|format(deficit / need * 100)) if need else "—", "warning", "text-tertiary", "bg-tertiary", (deficit / need * 100) if need else 0) }}
+  {{ kpi(_("Pumping cost"), "—", _("Not configured"), _("Cost inputs are unavailable"), "payments", share=none) }}
+</section>
+{% endmacro %}
+
+{% macro hidden(query, skip=[]) -%}
+{% for k, v in query.items() if k not in skip %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{%- endmacro %}
+
+{% macro heading(title, icon_name, subtitle="") %}
+<div>
+  <div class="flex items-center gap-space-xs">{{ icon(icon_name, "text-primary text-[22px]") }}<h2 class="font-headline-sm text-headline-sm">{{ title }}</h2></div>
+  {% if subtitle %}<p class="font-body-sm text-body-sm text-on-surface-variant">{{ subtitle }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro empty() %}
+<div class="bg-surface-container-lowest rounded-full p-space-xl shadow-sm text-center">{{ _("No selected crop has data on this date. Change the date or the crops on <strong>Fields &amp; inputs</strong>.") }}</div>
+{% endmacro %}
+
+{% macro start(href) %}
+<div class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col items-center text-center gap-space-sm">
+  <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">{{ icon("edit_note", "text-primary") }}</div>
+  <h2 class="font-headline-sm text-headline-sm">{{ _("No data entered yet") }}</h2>
+  <p class="text-on-surface-variant">{{ _("Choose your location and date, then enter the crop and area of at least one field. Your results appear here.") }}</p>
+  <a href="{{ href }}" class="bg-primary text-on-primary rounded-lg px-space-lg py-space-sm font-label-md text-label-md flex items-center gap-space-xs">{{ icon("agriculture", "text-[18px]") }}{{ _("Enter your data") }}</a>
+</div>
+{% endmacro %}

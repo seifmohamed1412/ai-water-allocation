@@ -1,0 +1,63 @@
+{
+    "method": "traditional_uniform",
+    "uniform_depth_mm": 7.9403,
+    "scenario_budget_L": 11770.33,
+    "total_required_L": 9416.25,
+    "total_allocated_L": 9416.25,
+    "water_deficit_L": 0.0,
+    "water_deficit_pct": 0.0,
+    "total_cost_EGP": null,
+    "cost_model": {
+        "source": "unknown",
+        "available": false,
+        "currency": "EGP",
+        "cost_scope": "Estimated pumping cost, plus optional water purchase cost",
+        "configuration": {
+            "source": "unknown",
+            "pumping_head_m": null,
+            "pump_efficiency": null,
+            "electricity_tariff_egp_kwh": null,
+            "diesel_price_egp_litre": null,
+            "diesel_consumption_litre_per_m3": null,
+            "water_price_egp_m3": null
+        }
+    },
+    "fields": {
+        "Field_A": {
+            "ir_mm_day": 2.46,
+            "area_m2": 1000.0,
+            "crop": "wheat",
+            "required_L": 2460.02,
+            "allocated_L": 2460.02,
+            "fulfilment_pct": 100.0,
+            "cost_EGP": null
+        },
+        "Field_B": {
+            "ir_mm_day": 2.2468,
+            "area_m2": 500.0,
+            "crop": "maize",
+            "required_L": 1123.39,
+            "allocated_L": 1123.39,
+            "fulfilment_pct": 100.0,
+            "cost_EGP": null
+        },
+        "Field_C": {
+            "ir_mm_day": 1.3358,
+            "area_m2": 800.0,
+            "crop": "cotton",
+            "required_L": 1068.66,
+            "allocated_L": 1068.66,
+            "fulfilment_pct": 100.0,
+            "cost_EGP": null
+        },
+        "Field_D": {
+            "ir_mm_day": 7.9403,
+            "area_m2": 600.0,
+            "crop": "rice",
+            "required_L": 4764.18,
+            "allocated_L": 4764.18,
+            "fulfilment_pct": 100.0,
+            "cost_EGP": null
+        }
+    }
+}

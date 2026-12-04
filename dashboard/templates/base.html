@@ -1,0 +1,88 @@
+{% import "macros.html" as ui %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% for key, path, label, icon in pages if key == page %}{{ _(label) }}{% endfor %} · {{ _("AI Water Allocation") }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="bg-background font-body-md text-body-md text-on-surface">
+<aside class="hidden lg:flex fixed start-0 top-0 h-full w-72 bg-surface-container-low z-50 flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+  <div class="flex flex-col">
+    <div class="h-16 px-space-lg flex items-center gap-space-sm">
+      <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">{{ ui.icon("water_drop", "text-on-primary text-[20px]") }}</div>
+      <div class="flex flex-col">
+        <span class="font-headline-sm text-headline-sm leading-tight">{{ _("AI Water Allocation") }}</span>
+        <span class="font-label-sm text-label-sm text-outline uppercase">{{ _("Smart Irrigation Prototype") }}</span>
+      </div>
+    </div>
+    <div class="px-space-md py-space-sm">
+      <div class="px-space-sm py-space-xs rounded bg-surface-container flex items-center justify-between">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">{{ _("Location") }}</span>
+        <span class="inline-flex items-center gap-1 font-label-sm text-label-sm {{ 'text-secondary' if location else 'text-outline' }}"><span class="w-1.5 h-1.5 rounded-full {{ 'bg-secondary' if location else 'bg-outline' }}"></span>{{ (location|loc_name) if location else _("Not selected") }}</span>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-space-xs px-space-md py-space-xs">
+      {% for key, path, label, icon in pages %}
+      <a href="{{ url(path) }}" {% if key == page %}aria-current="page"{% endif %}
+         class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-all {{ 'bg-primary-container text-on-primary-container shadow-[0_1px_3px_rgba(27,27,26,0.08)]' if key == page else 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface' }}">
+        {{ ui.icon(icon, "text-[20px]") }}<span>{{ _(label) }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+</aside>
+<div class="lg:ps-72">
+  <header class="sticky top-0 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40">
+    <div class="h-16 flex items-center gap-space-xs px-margin lg:px-gutter-desktop">
+      <span class="font-headline-sm text-headline-sm whitespace-nowrap">{{ _("AI Water Allocation") }}</span><span class="text-outline">/</span>
+      {% for key, path, label, icon in pages if key == page %}<span class="font-label-md text-label-md text-on-surface-variant uppercase truncate">{{ _(label) }}</span>{% endfor %}
+      <div class="ms-auto flex items-center gap-1 rounded-lg bg-surface-container p-1 font-label-md text-label-md" role="group" aria-label="{{ _('Language') }}">
+        {% for code, name in languages %}<a href="{{ lang_url(code) }}" lang="{{ code }}" {% if code == lang %}aria-current="true"{% endif %} class="px-space-sm py-1 rounded-lg {{ 'bg-surface-container-lowest text-primary font-semibold shadow-sm' if code == lang else 'text-on-surface-variant hover:text-on-surface' }}">{{ name }}</a>{% endfor %}
+      </div>
+    </div>
+    <nav class="lg:hidden flex gap-space-xs overflow-x-auto px-margin pb-space-sm" aria-label="{{ _('Pages') }}">
+      {% for key, path, label, icon in pages %}
+      <a href="{{ url(path) }}" class="whitespace-nowrap px-space-sm py-space-xs rounded-lg font-body-sm text-body-sm {{ 'bg-primary-container text-on-primary-container' if key == page else 'bg-surface-container text-on-surface-variant' }}">{{ _(label) }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main class="w-full px-margin lg:px-gutter-desktop py-space-lg flex flex-col gap-space-lg">
+    <section class="relative overflow-hidden rounded-full bg-gradient-to-r from-primary to-primary-container text-on-primary shadow-sm p-space-lg">
+      <div class="pointer-events-none absolute inset-0 opacity-20">
+        <svg class="w-full h-full" fill="none" preserveAspectRatio="none" viewBox="0 0 1440 180" aria-hidden="true">
+          <path d="M0,72 C280,140 520,10 780,85 C1040,160 1260,35 1440,90 L1440,180 L0,180 Z" fill="currentColor"/>
+          <path d="M0,110 C320,180 560,50 840,120 C1120,190 1320,70 1440,130 L1440,180 L0,180 Z" fill="currentColor" opacity="0.6"/>
+        </svg>
+      </div>
+      <div class="relative z-10">
+        <div class="flex items-center gap-space-sm mb-space-xs">
+          {{ ui.icon(self.hero_icon()|trim, "text-primary-fixed text-[36px]") }}
+          <h1 class="font-headline-xl-mobile text-headline-xl-mobile md:font-display-lg md:text-display-lg font-bold">{% block title %}{% endblock %}</h1>
+        </div>
+        <p class="font-body-lg text-body-lg text-primary-fixed flex items-center gap-x-space-sm flex-wrap">{% block meta %}{% if location and date_label %}
+          <span>{{ _("Location") }}: <strong class="text-on-primary font-semibold">{{ location|loc_name }}</strong></span><span class="opacity-60">·</span>
+          <span>{{ _("Date") }}: <strong class="text-on-primary font-semibold">{{ date_label }}</strong></span><span class="opacity-60">·</span>
+          <span>{{ _("Scenario") }}: <strong class="text-on-primary font-semibold">{{ scenario_label }}</strong></span><span class="opacity-60">·</span>
+          <span>{{ _("Fields") }}: <strong class="text-on-primary font-semibold">{{ r.active|length }}</strong></span>
+        {% else %}<span>{{ _("No data entered yet") }}</span>{% endif %}{% endblock %}</p>
+      </div>
+    </section>
+
+    {% if page not in ("image", "evaluation", "about") %}
+      {% for message in state.errors %}
+      <div role="alert" class="rounded-xl bg-error-container text-on-error-container p-space-md flex gap-space-sm">{{ ui.icon("error", "text-[20px]") }}<span>{{ message }}</span></div>
+      {% endfor %}
+      {% for f in r.assumed %}
+      <div class="rounded-xl bg-surface-container p-space-md flex gap-space-sm items-start">{{ ui.icon("info", "text-tertiary text-[20px]") }}
+        <span>{{ _("<strong>{name} ({crop})</strong> is outside its usual season on this date, so the estimate assumes the crop is at its mid-season stage ({dap} days after planting).", name=f.name|fname, crop=f.crop|crop_name, dap=f.dap) }}</span></div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+  </main>
+</div>
+</body>
+</html>

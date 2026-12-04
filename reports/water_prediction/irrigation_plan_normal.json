@@ -1,0 +1,54 @@
+{
+  "scenario_budget_L": 7533.01,
+  "total_required_L": 9416.26,
+  "total_allocated_L": 7533.01,
+  "water_deficit_L": 1883.25,
+  "water_deficit_pct": 20.0,
+  "total_cost_EGP": 75.33,
+  "fields": {
+    "Field_D": {
+      "ir_mm_day": 7.9403,
+      "area_m2": 600.0,
+      "crop": "rice",
+      "required_L": 4764.18,
+      "allocated_L": 4764.18,
+      "fulfilment_pct": 100.0,
+      "irrigation_time": "06:00",
+      "cost_EGP": 47.64,
+      "priority": "High"
+    },
+    "Field_A": {
+      "ir_mm_day": 2.46,
+      "area_m2": 1000.0,
+      "crop": "wheat",
+      "required_L": 2460.02,
+      "allocated_L": 2460.02,
+      "fulfilment_pct": 100.0,
+      "irrigation_time": "06:30",
+      "cost_EGP": 24.6,
+      "priority": "Low"
+    },
+    "Field_B": {
+      "ir_mm_day": 2.2468,
+      "area_m2": 500.0,
+      "crop": "maize",
+      "required_L": 1123.39,
+      "allocated_L": 158.26,
+      "fulfilment_pct": 14.1,
+      "irrigation_time": "07:00",
+      "cost_EGP": 1.58,
+      "priority": "Low"
+    },
+    "Field_C": {
+      "ir_mm_day": 1.3358,
+      "area_m2": 800.0,
+      "crop": "cotton",
+      "required_L": 1068.66,
+      "allocated_L": 150.55,
+      "fulfilment_pct": 14.1,
+      "irrigation_time": "07:30",
+      "cost_EGP": 1.51,
+      "priority": "Low"
+    }
+  }
+}

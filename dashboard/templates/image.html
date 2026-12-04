@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block hero_icon %}satellite_alt{% endblock %}
+{% block title %}{{ _("Image Analysis") }}{% endblock %}
+{% block meta %}<span>{{ _("Fresh / rotten fruit detection · YOLO11n computer vision model") }}</span>{% endblock %}
+{% block content %}
+<div class="rounded-xl bg-primary/10 p-space-md flex gap-space-sm">{{ ui.icon("info", "text-primary") }}<p>{{ _("The model recognises only <strong>apples, bananas and oranges</strong>, each fresh or rotten. It does not measure crop water stress, and its result is not used in the water allocation.") }}</p></div>
+{% if error %}<div role="alert" class="rounded-xl bg-error-container text-on-error-container p-space-md">{{ error }}</div>{% endif %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+  <section class="lg:col-span-5 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+    {{ ui.heading(_("Upload & Preview"), "add_photo_alternate", _("JPG, PNG or WEBP, up to 4 MB. The photo is not saved.")) }}
+    <form method="post" action="{{ url('/image-analysis') }}" enctype="multipart/form-data" class="flex flex-col gap-space-md items-center rounded-xl bg-surface-container-low p-space-lg">
+      <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">{{ ui.icon("cloud_upload", "text-primary") }}</div>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-label="{{ _('Fruit photo') }}" class="max-w-full text-body-sm">
+      <button class="bg-primary text-on-primary rounded-lg px-space-lg py-space-sm font-label-md text-label-md">{{ _("Analyse image") }}</button>
+    </form>
+    {% if image %}<img src="{{ image }}" alt="{{ _('Uploaded photo with detected fruit outlined') }}" class="rounded-xl w-full">{% endif %}
+  </section>
+  <section class="lg:col-span-7 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+    {{ ui.heading(_("Detection Results"), "biotech", _("Detections with confidence of at least 25%")) }}
+    {% if found is none %}<p class="text-on-surface-variant">{{ _("Upload a photo to see results.") }}</p>
+    {% elif not found %}<p class="text-tertiary">{{ _("No apple, banana or orange was detected.") }}</p>
+    {% else %}
+      <div class="grid grid-cols-2 gap-space-md">
+        <div class="rounded-xl bg-surface-container-low p-space-md"><span class="font-label-sm text-label-sm uppercase">{{ _("Fresh") }}</span><div class="font-kpi-metric text-kpi-metric text-secondary">{{ found|selectattr("class_id", "lt", 3)|list|length }}</div></div>
+        <div class="rounded-xl bg-surface-container-low p-space-md"><span class="font-label-sm text-label-sm uppercase">{{ _("Rotten") }}</span><div class="font-kpi-metric text-kpi-metric text-tertiary">{{ found|selectattr("class_id", "ge", 3)|list|length }}</div></div>
+      </div>
+      {% for d in found %}
+      <div><div class="flex justify-between"><span>{{ loop.index }}. {{ _(d.label) }}</span><span class="font-label-md text-label-md">{{ _("{pct}% confidence", pct=(d.confidence * 100)|num(1)) }}</span></div>{{ ui.meter(d.confidence * 100, "bg-secondary" if d.class_id < 3 else "bg-tertiary") }}</div>
+      {% endfor %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

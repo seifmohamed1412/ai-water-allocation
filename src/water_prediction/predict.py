@@ -6,7 +6,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL_PATH = ROOT / "models" / "water_requirement_model.joblib"
+MODEL_PATH = ROOT / "models" / "water_prediction" / "water_requirement_model.joblib"
 TARGET = "IR_mm"
 
 
@@ -86,7 +86,7 @@ def main():
     )
     parser.add_argument(
         "--output",
-        default="data/reports/results/predictions.csv",
+        default="reports/water_prediction/predictions.csv",
         help="Path for the output CSV.",
     )
     args = parser.parse_args()

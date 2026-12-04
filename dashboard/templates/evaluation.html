@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+
+{% block hero_icon %}analytics{% endblock %}
+{% block title %}{{ _("Model Evaluation") }}{% endblock %}
+{% block meta %}
+<span>{{ _("Evaluation results from the deployed water and computer vision models") }}</span>
+{% endblock %}
+
+{% block content %}
+
+{% set w = evaluation_data.water %}
+{% set v = evaluation_data.vision %}
+
+<nav class="self-start flex flex-wrap gap-space-xs p-1 bg-surface-container rounded-xl">
+  {% for key, label, icon_name in [
+    ("water", _("Water Requirement Model"), "water_drop"),
+    ("image", _("Image Model"), "satellite_alt")
+  ] %}
+  <a
+    href="{{ url('/model-evaluation', tab=key) }}"
+    class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg font-body-sm text-body-sm {{ 'bg-surface-container-lowest text-primary font-semibold shadow-sm' if tab == key else 'text-on-surface-variant' }}"
+  >
+    {{ ui.icon(icon_name, "text-[18px]") }}
+    {{ label }}
+  </a>
+  {% endfor %}
+</nav>
+
+{% if tab == "water" %}
+
+<div class="rounded-xl bg-surface-container-low p-space-md flex gap-space-sm">
+  {{ ui.icon("info", "text-primary") }}
+  <p>
+    {{ _("These metrics come from the actual deployed Extra Trees model. The target is a formula-derived irrigation requirement estimate, not a direct measurement of water demand in the field.") }}
+  </p>
+</div>
+
+<section class="grid md:grid-cols-3 gap-space-md">
+
+  {{ ui.kpi(
+    _("Test MAE"),
+    w.test.MAE_mm_day|num(4),
+    _("mm/day"),
+    _("Mean absolute error · {n} test rows", n=16520|num),
+    "straighten",
+    share=none
+  ) }}
+
+  {{ ui.kpi(
+    _("Test RMSE"),
+    w.test.RMSE_mm_day|num(4),
+    _("mm/day"),
+    _("Root mean square error"),
+    "show_chart",
+    share=none
+  ) }}
+
+  {{ ui.kpi(
+    _("Test R²"),
+    w.test.R2|num(4),
+    "/ 1.000",
+    _("Variance explained on the test set"),
+    "verified",
+    "text-primary",
+    share=none
+  ) }}
+
+</section>
+
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+
+  {{ ui.heading(
+    _("Actual Model Details"),
+    "model_training",
+    _("Evaluation of the model currently used by the dashboard")
+  ) }}
+
+  <div class="grid sm:grid-cols-2 gap-space-md">
+
+    <div class="rounded-xl bg-surface-container-low p-space-md">
+      <span class="font-label-sm text-label-sm uppercase text-on-surface-variant">
+        {{ _("Model") }}
+      </span>
+      <p class="font-headline-sm text-headline-sm">
+        {{ w.model|replace("_", " ")|title }}
+      </p>
+    </div>
+
+    <div class="rounded-xl bg-surface-container-low p-space-md">
+      <span class="font-label-sm text-label-sm uppercase text-on-surface-variant">
+        {{ _("Input features") }}
+      </span>
+      <p class="font-headline-sm text-headline-sm">
+        {{ w.feature_count }}
+      </p>
+    </div>
+
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full font-body-sm text-body-sm text-end whitespace-nowrap">
+      <thead class="bg-surface-container-low font-label-sm text-label-sm uppercase text-on-surface-variant">
+        <tr>
+          <th class="p-space-sm text-start">{{ _("Metric") }}</th>
+          <th class="p-space-sm">{{ _("Validation") }}</th>
+          <th class="p-space-sm">{{ _("Test") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="p-space-sm text-start">MAE (mm/day)</td>
+          <td class="p-space-sm">{{ w.validation.MAE_mm_day|num(4) }}</td>
+          <td class="p-space-sm">{{ w.test.MAE_mm_day|num(4) }}</td>
+        </tr>
+        <tr>
+          <td class="p-space-sm text-start">RMSE (mm/day)</td>
+          <td class="p-space-sm">{{ w.validation.RMSE_mm_day|num(4) }}</td>
+          <td class="p-space-sm">{{ w.test.RMSE_mm_day|num(4) }}</td>
+        </tr>
+        <tr>
+          <td class="p-space-sm text-start">R²</td>
+          <td class="p-space-sm">{{ w.validation.R2|num(4) }}</td>
+          <td class="p-space-sm">{{ w.test.R2|num(4) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="font-body-sm text-body-sm text-on-surface-variant">
+    {{ _("Training: {train} rows · Validation: {valid} rows · Test: {test} rows.", train=58700|num, valid=8490|num, test=16520|num) }}
+  </p>
+
+</section>
+
+{% else %}
+
+{% if v %}
+
+<div class="rounded-xl bg-surface-container-low p-space-md flex gap-space-sm">
+  {{ ui.icon("info", "text-primary") }}
+  <p>
+    {{ _("These metrics come from evaluating the deployed YOLO11 segmentation model on the held-out test split. Box metrics evaluate object detection; mask metrics evaluate segmentation quality.") }}
+  </p>
+</div>
+
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+
+  {{ ui.heading(
+    _("YOLO11 Segmentation Model"),
+    "biotech",
+    _("Fruit freshness classification and instance segmentation")
+  ) }}
+
+  <div class="grid sm:grid-cols-1 gap-space-md">
+
+    <div class="rounded-xl bg-surface-container-low p-space-md">
+      <span class="font-label-sm text-label-sm uppercase text-on-surface-variant">
+        {{ _("Model") }}
+      </span>
+      <p class="font-headline-sm text-headline-sm">{{ v.model }}</p>
+    </div>
+
+  </div>
+
+  <div>
+    <p class="font-label-md text-label-md mb-space-sm">
+      {{ _("Recognised classes") }}
+    </p>
+    <div class="flex flex-wrap gap-space-xs">
+      {% for name in v.classes %}
+        <span class="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm">
+          {{ _(name) }}
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+
+</section>
+
+<div class="grid lg:grid-cols-2 gap-space-lg">
+
+  {% for key, title, description in [
+    ("box", _("Bounding-box Detection"), _("Measures how accurately the model locates and classifies fruit")),
+    ("mask", _("Instance Segmentation"), _("Measures how accurately the model outlines individual fruit objects"))
+  ] %}
+
+  {% set metrics = v[key] %}
+
+  <section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+
+    {{ ui.heading(title, "analytics", description) }}
+
+    {% for label, metric in [
+      ("Precision", metrics.precision),
+      ("Recall", metrics.recall),
+      ("mAP50", metrics.mAP50),
+      ("mAP50-95", metrics.mAP50_95)
+    ] %}
+
+    <div>
+      <div class="flex justify-between font-body-sm text-body-sm">
+        <span>{{ label }}</span>
+        <strong>{{ (metric * 100)|num(2) }}%</strong>
+      </div>
+      {{ ui.meter(metric * 100, "bg-primary-container") }}
+    </div>
+
+    {% endfor %}
+
+  </section>
+
+  {% endfor %}
+
+</div>
+
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+  {{ _("The model classifies whole fruits as fresh or rotten. Its segmentation masks outline the fruit objects; they do not identify the exact rotten patches on the fruit.") }}
+</p>
+
+{% else %}
+
+<div class="rounded-xl bg-surface-container-low p-space-md flex gap-space-sm">
+  {{ ui.icon("info", "text-primary") }}
+  <p>
+    {{ _("Test metrics are not available yet. Run the notebook's test-evaluation cell to generate the report.") }}
+  </p>
+</div>
+
+{% endif %}
+{% endif %}
+{% endblock %}

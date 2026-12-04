@@ -44,23 +44,53 @@ An Extra Trees Regressor was selected to predict irrigation requirements.
 
 | Metric | Result |
 |---|---:|
-| MAE | 0.5312 |
-| RMSE | 0.7618 |
-| R² | 0.9601 |
+| MAE | 0.5319 |
+| RMSE | 0.7627 |
+| R² | 0.9600 |
 
-The model was also compared against a previous-day baseline and achieved lower MAE and RMSE.
+### Prediction Target — `IR_mm`
 
-**Important:** The target values are derived from the dataset's irrigation calculation methodology. These results measure how well the model reproduces those targets; they do not independently establish real-world water savings or field accuracy.
+The target variable used by the water requirement prediction model is `IR_mm`, representing the **estimated daily irrigation requirement in millimeters per day (mm/day)**.
+
+It is a formula-derived estimate based on the FAO-56 crop evapotranspiration methodology and the dataset's effective rainfall assumption. It is not a directly measured value of irrigation water applied or actual farm water demand.
+
+The calculation follows these equations:
+
+1. **Crop evapotranspiration:**
+
+   `ETc = Kc × ET0`
+
+2. **Effective rainfall:**
+
+   `rain_eff = 0.8 × rain_mm` when rainfall is at least 5 mm; otherwise, `rain_eff = 0`.
+
+3. **Estimated irrigation requirement:**
+
+   `IR_mm = max(ETc - rain_eff, 0)`
+
+Where:
+- `ET0` is reference evapotranspiration.
+- `Kc` is the crop coefficient.
+- `ETc` is crop evapotranspiration.
+- `rain_eff` is effective rainfall.
+
+**Important limitation:** `IR_mm` represents an estimated irrigation requirement derived from a calculation, not actual irrigation measurements collected from farms. Consequently, the model evaluates its ability to predict this calculated estimate, rather than its ability to reproduce measured real-world irrigation demand.
+
+All reported model performance metrics should therefore be interpreted in relation to this formula-derived target.
 
 ### 2. Computer Vision
 
-The computer vision component uses YOLO to analyze fruit images and distinguish between fresh and rotten produce.
+The computer vision component uses a YOLO-based instance segmentation model to detect individual fruits, identify their type, and classify their condition as fresh or rotten.
 
-The repository includes:
-- Training, validation, and testing images.
-- Corresponding image labels.
-- Trained model weights.
-- Training metrics and evaluation visualizations.
+The model supports six classes:
+- Fresh apples
+- Fresh bananas
+- Fresh oranges
+- Rotten apples
+- Rotten bananas
+- Rotten oranges
+
+**Segmentation scope:** The model outlines the entire fruit instance rather than isolating specific rotten or damaged regions. Its purpose is fruit-level condition classification, not defect localization or measurement of the affected area.
 
 ### 3. Irrigation Optimization
 
@@ -75,7 +105,7 @@ Priority levels:
 | IR mm/day | Priority |
 |---|---|
 | ≥ 6 | High |
-| 4 – 6 | Medium |
+| 4 <= IR < 6 | Medium |
 | < 4 | Low |
 
 **Conversion:** 1 mm of water over 1 m² equals 1 litre. Required litres per field = `ir_mm × area_m2`.
@@ -93,17 +123,44 @@ Priority levels:
 - Water allocated (litres)
 - Fulfilment percentage
 - Scheduled irrigation time
-- Estimated cost (EGP)
 - Priority level
 
-Results are exported as a JSON report to `reports/results/` for use by the dashboard component.
+The Flask dashboard integrates the prediction and allocation modules directly. No water-price or pumping-cost estimate is configured.
 
-**Benchmark Comparisons (Traditional vs. Optimized):**
 
-For dashboard and economic analysis, the project includes comparative evaluations (`optimization_comparison_<scenario>.json`):
-- **Traditional:** Baseline uniform water distribution without optimization.
-- **Optimized:** Allocation prioritized by crop water requirements.
-- **Metrics Tracked:** Water saved (L / %), cost delta (EGP), and yield fulfilment percentage.
+### Benchmark Comparisons (Traditional vs. Optimized)
+
+The project compares two irrigation water allocation strategies using the same predicted field water requirements and available water budget.
+
+** Traditional Uniform Allocation (Baseline)**
+- Distributes water at an equal irrigation depth (mm) per unit area across fields.
+- Caps each field's allocation at its predicted water requirement.
+- Redistributes remaining water among fields that have not reached their requirements.
+
+### Priority-Based Irrigation Allocation
+
+The project uses a priority-based heuristic algorithm to distribute available irrigation water among agricultural fields.
+
+The algorithm:
+- Ranks fields according to their predicted irrigation requirements.
+- Prioritizes fields with higher predicted water demand.
+- Allocates available water while respecting each field's predicted requirement.
+- Distributes remaining water proportionally when the remaining budget cannot fully satisfy all outstanding requirements.
+
+This approach is a heuristic allocation strategy, not a Linear Programming (LP) solver. It does not guarantee a globally optimal allocation.
+
+The project also compares this strategy against a traditional uniform-allocation baseline.
+
+**Evaluation:**
+- Water allocated to each field (litres).
+- Field requirement fulfilment (%).
+- Total water allocated and remaining water deficit.
+- Allocation distribution across fields.
+
+Both strategies use the same input fields, predictions, and available water budget. Therefore, the comparison focuses on how water is distributed rather than claiming that one strategy necessarily reduces total water requirements.
+
+The uniform strategy is a simplified baseline and should not be interpreted as a validated description of traditional irrigation practices in Egypt.
+
 
 ## Repository Structure
 
