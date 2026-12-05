@@ -1,177 +1,167 @@
 # AI Water Allocation
 
-An AI-powered smart irrigation system designed to help farmers make better irrigation decisions using machine learning and computer vision.
+An agricultural decision-support project combining machine learning, computer vision, and rule-based water allocation. The project includes a Flask dashboard that integrates irrigation requirement prediction, water allocation comparisons, weather data, and fruit freshness analysis.
 
 ## Overview
 
-Agriculture consumes a significant amount of freshwater, making efficient irrigation an important challenge. Traditional irrigation practices may lead to water waste or insufficient watering.
+The application provides two main capabilities:
 
-**AI Water Allocation** aims to address this challenge by combining machine learning, computer vision, and irrigation optimization to support data-driven agricultural decisions.
+1. **Irrigation decision support:** Estimates daily irrigation requirements for configured fields, then distributes a limited water budget using a priority-based allocation strategy. It also provides a traditional uniform-allocation baseline for comparison.
+2. **Fruit freshness analysis:** Uses an object detection and instance segmentation model to identify apples, bananas, and oranges and classify each detected fruit as fresh or rotten.
 
-The system is designed to analyze agricultural data, estimate crop water requirements, identify crop conditions, and support optimized irrigation planning.
+The dashboard supports English and Arabic.
 
-## Project Objectives
+## Application workflow
 
-- Predict crop water requirements using machine learning.
-- Analyze crop images using computer vision.
-- Optimize irrigation schedules and water allocation.
-- Provide useful insights through a unified system.
+### 1. Irrigation requirement prediction
 
-## System Architecture
+The dashboard uses the trained Extra Trees Regressor stored at:
 
-The project consists of several interconnected components:
+`models/water_prediction/water_requirement_model.joblib`
 
-1. **Data Preparation:** Collecting and preparing agricultural, soil, irrigation, and image datasets.
-2. **Computer Vision:** Analyzing crop images to identify fresh and rotten produce.
-3. **Water Requirement Prediction:** Estimating irrigation requirements using machine learning.
-4. **Irrigation Optimization:** Using prediction outputs to support efficient irrigation planning.
-5. **Dashboard and Economic Analysis:** Presenting results and relevant agricultural insights.
+The model has 38 input features and predicts `IR_mm`, expressed in millimeters per day.
 
-## Machine Learning Components
+The dashboard supports prepared historical data and a latest-weather workflow:
 
-### 1. Water Requirement Prediction
+- **Historical mode:** Uses the prepared dashboard data covering January 1, 2023, through October 11, 2024.
+- **Latest-day mode:** Retrieves recent weather data from NASA POWER, identifies a sufficiently complete weather period, calculates reference evapotranspiration using the FAO-56 methodology, and constructs the model input features.
 
-An Extra Trees Regressor was selected to predict irrigation requirements.
+Live weather requests require an internet connection and depend on NASA POWER data availability.
 
-- Target variable: `IR_mm`
-- Prediction unit: mm/day
-- Input features: 38
-- Training samples: 58,700
-- Validation samples: 8,490
-- Test samples: 16,520
+#### Understanding the prediction target
 
-**Test performance:**
+`IR_mm` is a formula-derived estimate, not a direct measurement of water applied on a farm or actual farm water demand.
 
-| Metric | Result |
-|---|---:|
-| MAE | 0.5319 |
-| RMSE | 0.7627 |
-| R² | 0.9600 |
+The underlying target is calculated using:
 
-### Prediction Target — `IR_mm`
+- Crop evapotranspiration: `ETc = Kc × ET0`
+- Effective rainfall: `rain_eff = 0.8 × rain_mm` when rainfall is at least 5 mm; otherwise, `0`.
+- Estimated irrigation requirement: `IR_mm = max(ETc - rain_eff, 0)`
 
-The target variable used by the water requirement prediction model is `IR_mm`, representing the **estimated daily irrigation requirement in millimeters per day (mm/day)**.
+Model performance therefore measures how well the model predicts this calculated target.
 
-It is a formula-derived estimate based on the FAO-56 crop evapotranspiration methodology and the dataset's effective rainfall assumption. It is not a directly measured value of irrigation water applied or actual farm water demand.
+#### Water prediction performance
 
-The calculation follows these equations:
+| Dataset split | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Validation | 0.5092 | 0.7308 | 0.9641 |
+| Test | 0.5319 | 0.7627 | 0.9600 |
 
-1. **Crop evapotranspiration:**
+All errors are in mm/day.
 
-   `ETc = Kc × ET0`
+### 2. Water allocation and optimization
 
-2. **Effective rainfall:**
+The dashboard integrates the project's irrigation allocation module.
 
-   `rain_eff = 0.8 × rain_mm` when rainfall is at least 5 mm; otherwise, `rain_eff = 0`.
+It provides two allocation strategies:
 
-3. **Estimated irrigation requirement:**
+**Priority-Based Allocation**
 
-   `IR_mm = max(ETc - rain_eff, 0)`
+- Assigns each field a priority according to its predicted irrigation intensity.
+- Gives higher priority to fields with greater predicted requirements per unit area.
+- Respects the available water budget and each field's calculated requirement.
+- Uses weighted progressive filling to distribute available water according to field priority. High-, medium-, and low-priority fields receive weights of 3, 2, and 1, respectively. Allocations are capped at each field's predicted requirement.
 
-Where:
-- `ET0` is reference evapotranspiration.
-- `Kc` is the crop coefficient.
-- `ETc` is crop evapotranspiration.
-- `rain_eff` is effective rainfall.
+Priority thresholds:
 
-**Important limitation:** `IR_mm` represents an estimated irrigation requirement derived from a calculation, not actual irrigation measurements collected from farms. Consequently, the model evaluates its ability to predict this calculated estimate, rather than its ability to reproduce measured real-world irrigation demand.
-
-All reported model performance metrics should therefore be interpreted in relation to this formula-derived target.
-
-### 2. Computer Vision
-
-The computer vision component uses a YOLO-based instance segmentation model to detect individual fruits, identify their type, and classify their condition as fresh or rotten.
-
-The model supports six classes:
-- Fresh apples
-- Fresh bananas
-- Fresh oranges
-- Rotten apples
-- Rotten bananas
-- Rotten oranges
-
-**Segmentation scope:** The model outlines the entire fruit instance rather than isolating specific rotten or damaged regions. Its purpose is fruit-level condition classification, not defect localization or measurement of the affected area.
-
-### 3. Irrigation Optimization
-
-The optimization module takes the ML-predicted water requirements and decides how much water each field should receive given a limited supply.
-
-**Approach — Priority-Based Allocation:**
-
-Each field is assigned a priority based on its irrigation intensity (IR mm/day). Fields with a higher requirement per unit area are served first. When the total budget is insufficient to meet all requirements, the remaining fields share the leftover water proportionally.
-
-Priority levels:
-
-| IR mm/day | Priority |
+| Predicted requirement | Priority |
 |---|---|
-| ≥ 6 | High |
-| 4 <= IR < 6 | Medium |
-| < 4 | Low |
+| 6 mm/day or higher | High |
+| 4 mm/day or higher, but below 6 | Medium |
+| Below 4 mm/day | Low |
 
-**Conversion:** 1 mm of water over 1 m² equals 1 litre. Required litres per field = `ir_mm × area_m2`.
+**Traditional Uniform Allocation (Baseline)**
 
-**Scenarios:**
+Distributes water at an equal irrigation depth across fields, while respecting each field's predicted requirement and redistributing available water when possible.
 
-| Scenario | Budget |
-|---|---|
-| full | 100% of total requirements |
-| normal | 80% of total requirements |
-| drought | 50% of total requirements |
+Both strategies use the same predicted requirements and available water budget. Their comparison evaluates how water is distributed and how much of each field's requirement is fulfilled.
 
-**Output per field:**
+The priority-based method is a heuristic, not a Linear Programming solver, and does not guarantee a globally optimal allocation.
 
-- Water allocated (litres)
-- Fulfilment percentage
-- Scheduled irrigation time
-- Priority level
+#### Water calculation
 
-The Flask dashboard integrates the prediction and allocation modules directly. No water-price or pumping-cost estimate is configured.
+The conversion used by the application is:
 
+`1 mm over 1 m² = 1 litre`
 
-### Benchmark Comparisons (Traditional vs. Optimized)
+Therefore:
 
-The project compares two irrigation water allocation strategies using the same predicted field water requirements and available water budget.
+`Required water (litres) = IR_mm × field area (m²)`
 
-** Traditional Uniform Allocation (Baseline)**
-- Distributes water at an equal irrigation depth (mm) per unit area across fields.
-- Caps each field's allocation at its predicted water requirement.
-- Redistributes remaining water among fields that have not reached their requirements.
+The allocation results include field-level water allocation, requirement fulfilment, and remaining water deficit.
 
-### Priority-Based Irrigation Allocation
+The optimizer supports predefined water availability scenarios and custom water budgets.
 
-The project uses a priority-based heuristic algorithm to distribute available irrigation water among agricultural fields.
+### 3. Fruit freshness computer vision
 
-The algorithm:
-- Ranks fields according to their predicted irrigation requirements.
-- Prioritizes fields with higher predicted water demand.
-- Allocates available water while respecting each field's predicted requirement.
-- Distributes remaining water proportionally when the remaining budget cannot fully satisfy all outstanding requirements.
+The application uses a YOLO11 instance segmentation model stored at:
 
-This approach is a heuristic allocation strategy, not a Linear Programming (LP) solver. It does not guarantee a globally optimal allocation.
+`models/computer_vision/best.pt`
 
-The project also compares this strategy against a traditional uniform-allocation baseline.
+The model recognizes six classes:
 
-**Evaluation:**
-- Water allocated to each field (litres).
-- Field requirement fulfilment (%).
-- Total water allocated and remaining water deficit.
-- Allocation distribution across fields.
+- Fresh apple
+- Rotten apple
+- Fresh banana
+- Rotten banana
+- Fresh orange
+- Rotten orange
 
-Both strategies use the same input fields, predictions, and available water budget. Therefore, the comparison focuses on how water is distributed rather than claiming that one strategy necessarily reduces total water requirements.
+It detects individual fruit instances and classifies their condition.
 
-The uniform strategy is a simplified baseline and should not be interpreted as a validated description of traditional irrigation practices in Egypt.
+**Important limitation:** Segmentation masks outline the whole fruit instance. They do not isolate or measure the specific rotten or damaged regions.
 
+#### Held-out test-set performance
 
-## Repository Structure
+| Metric | Bounding boxes | Segmentation masks |
+|---|---:|---:|
+| Precision | 96.50% | 94.06% |
+| Recall | 88.14% | 85.86% |
+| mAP50 | 92.44% | 88.24% |
+| mAP50-95 | 86.70% | 83.19% |
+
+These results are from evaluation of the deployed `best.pt` checkpoint on the held-out test split.
+
+## Dashboard
+
+The Flask application is located in `dashboard/`.
+
+It includes pages for:
+
+- Home and application overview
+- Field configuration and irrigation inputs
+- Water allocation results
+- CSV export of irrigation plans
+- Allocation strategy comparison
+- CSV export of comparison results
+- Economics information
+- Fruit image analysis
+- Model evaluation
+- About and project information
+
+The dashboard uses URL-based inputs rather than a persistent database or user-account system. Field and location inputs are supplied through the application workflow.
+
+**Economic-analysis limitation:** The optimizer includes configurable pumping-cost estimation for electric, diesel, and gravity-based water supply, with optional water purchase costs. However, the current configuration defaults to an unknown water source and has no configured tariffs or pumping parameters. Consequently, actual EGP cost estimates are unavailable by default.
+
+## Important limitations
+
+The current application:
+
+- Predicts a formula-derived irrigation estimate, not measured farm water demand.
+- Depends on available weather data for latest-day predictions.
+- May need crop-stage assumptions when planting dates are unavailable.
+- Uses a heuristic allocation method rather than a globally optimal mathematical solver.
+- Does not currently predict crop yield, revenue, profit, soil moisture, or pumping energy.
+- Classifies fruit condition but does not localize or quantify individual rotten regions.
+- Does not establish that one allocation strategy reduces total water requirements; comparisons use the same available water budget.
+
+## Repository structure
 
 ```text
 ai-water-allocation/
 │
 ├── data/
 │   ├── raw/
-│   │   ├── computer_vision/
-│   │   └── crop_recommendation/
-│   │
 │   └── processed/
 │       └── irrigation/
 │
@@ -180,7 +170,9 @@ ai-water-allocation/
 │
 ├── models/
 │   ├── computer_vision/
-│   └── water_requirement_model.joblib
+│   │   └── best.pt
+│   └── water_prediction/
+│       └── water_requirement_model.joblib
 │
 ├── reports/
 │   ├── computer_vision/
@@ -193,114 +185,134 @@ ai-water-allocation/
 │       ├── predict.py
 │       └── optimize.py
 │
+├── dashboard/
+│   ├── app.py
+│   ├── core/
+│   ├── data/
+│   ├── models/
+│   ├── templates/
+│   ├── public/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── README.md
+│
 ├── requirements.txt
 └── README.md
 ```
 
-## Datasets
+The trained models are stored in the project root and are used by the dashboard. Large model and image assets are managed with Git LFS.
 
-The project currently includes:
+## Installation and running the dashboard
 
-- **Irrigation Dataset:** Processed agricultural data used for water requirement prediction.
-- **Crop Recommendation Dataset:** Crop-related and soil suitability data.
-- **Fruits Fresh and Rotten Dataset:** Labeled fruit images used for computer vision training.
+### Requirements
 
-Dataset documentation is available in `docs/datasets/`.
+- Python 3.13 recommended for the dashboard.
+- Git and Git LFS.
+- Internet access for latest-day NASA POWER weather requests.
+- Sufficient disk space and memory for the model files and inference workloads.
 
-## Installation
-
-Clone the repository:
-
-```bash
-git clone <REPOSITORY_URL>
-cd ai-water-allocation
-```
-
-Create and activate a virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Windows:
+### 1. Clone the repository
 
 ```powershell
-.venv\Scripts\activate
+git clone https://github.com/seifmohamed1412/ai-water-allocation.git
+cd ai-water-allocation
+git lfs install
+git lfs pull
 ```
 
-Install the dependencies:
+Git LFS is required to retrieve the large model and image assets.
 
-```bash
+### 2. Create the dashboard environment
+
+Run these commands from the project root:
+
+```powershell
+cd dashboard
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Running the Project
+### 3. Start the application
 
-### Water Requirement Prediction
+```powershell
+python app.py
+```
 
-Train the model:
+Open the dashboard at:
 
-```bash
+`http://127.0.0.1:8000`
+
+For dashboard-specific setup, testing instructions, model details, and additional limitations, see [`dashboard/README.md`](dashboard/README.md).
+
+## Development and model components
+
+The root project environment contains the data-processing, model-training, prediction, optimization, and computer-vision development components.
+
+The dashboard has its own dependency file and environment. Keep the two environments separate.
+
+### Water prediction
+
+Train the water requirement model:
+
+```powershell
 python src/water_prediction/train.py
 ```
 
-Run predictions on new data:
+Run predictions:
 
-```bash
+```powershell
 python src/water_prediction/predict.py --input <path_to_csv> --output <path_to_output>
 ```
 
-### Irrigation Optimization
+### Irrigation optimization
 
-Run the optimizer with a predefined scenario:
+Run the optimizer using its default input file:
 
-```bash
-python src/water_prediction/optimize.py --scenario normal
-python src/water_prediction/optimize.py --scenario drought
+```powershell
+python src/water_prediction/optimize.py
 ```
 
-Or specify a custom water budget in litres:
+Or provide a custom water budget in litres:
 
-```bash
+```powershell
 python src/water_prediction/optimize.py --budget 1500
 ```
 
-### Computer Vision
+### Computer vision
 
-Open the notebook:
+The computer vision training and evaluation notebook is located at:
 
-```text
-src/computer_vision/computer_vision.ipynb
-```
+`src/computer_vision/computer_vision.ipynb`
 
-Run it using Jupyter Notebook or JupyterLab.
+The trained YOLO weights and evaluation reports are included in the repository.
 
-The trained YOLO weights are available under `models/computer_vision/`.
+## Technologies
 
-## Team Contributions
+- Python
+- Flask
+- Pandas and NumPy
+- Scikit-learn
+- Extra Trees Regressor
+- Ultralytics YOLO11
+- PyTorch
+- OpenCV
+- Pillow
+- NASA POWER weather data
+- FAO-56 reference evapotranspiration methodology
+- Matplotlib and Seaborn
+- Jupyter Notebook
 
-| Team Member | Responsibility |
+## Team contributions
+
+| Team member | Responsibility |
 |---|---|
 | Ahmed Hamdy | Data collection and preparation |
 | Saeed | Computer vision |
 | Seif | Water requirement prediction |
 | Ahmed Youssef | Irrigation optimization |
-| Ziad Desoky | Dashboard and economic analysis |
-
-## Project Status
-
-The repository currently contains the irrigation prediction implementation, computer vision training artifacts, datasets, and supporting documentation. Other system components are being integrated.
-
-## Technologies
-
-- Python
-- Pandas and NumPy
-- Scikit-learn
-- YOLO / Ultralytics
-- PyTorch
-- OpenCV
-- Matplotlib and Seaborn
-- Jupyter Notebook
+| Ziad Desoky | Dashboard development |
 
 ---
 
